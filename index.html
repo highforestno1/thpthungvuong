@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#8e2a22">
+  <title>THPT Hùng Vương</title>
+  <link rel="stylesheet" href="style.css">
+</head>DWAW
+<body>
+  <div id="app"></div>
+
+  <div id="hud">
+    <div class="brand"><b>THPT Hùng Vương</b><span>Ký ức sân trường</span></div>
+    <div class="count">Lưu bút: <b id="count">0</b>/<span id="total">10</span></div>
+    <div class="count" id="goalBox" title="Số bàn thắng ở sân bóng">⚽ <b id="goals">0</b></div>
+    <div class="clock" id="clock" title="Giờ Việt Nam — trời sáng/tối theo thời gian thực">--:--</div>
+    <button id="bookBtn" type="button" class="pill" title="Sổ lưu bút chung">Sổ LB</button>
+    <button id="musicBtn" type="button" class="pill" aria-pressed="false" title="Tắt / bật nhạc nền">Nhạc</button>
+    <button id="bxhBtn" type="button" class="pill" title="Bảng xếp hạng sưu tập lưu bút">BXH</button>
+    <button id="friendBtn" type="button" class="pill" title="Đổi tên bạn bè và thầy cô">Bạn bè</button>
+    <button id="classBtn" type="button" class="pill" title="Lớp học của bạn (phím C)">Lớp học</button>
+    <div class="online" title="Chế độ chơi một mình (chưa kết nối máy chủ)"><span id="netDot" class="dot solo"></span><b id="onlineN">1</b></div>
+    <button id="profileBtn" type="button" title="Đổi nhân vật"><b id="hudName"></b><span id="hudInfo"></span></button>
+  </div>
+  <canvas id="minimap" width="180" height="150"></canvas>
+  <div id="prompt" hidden><kbd>E</kbd><span id="promptText"></span></div>
+  <div id="toast" hidden></div>
+  <div id="help">WASD / mũi tên: đi · Shift: chạy · Space: nhảy · 1/2/3: vẫy tay, vỗ tay, nhảy múa · Kéo chuột: xoay camera · Lăn chuột: zoom · E: tương tác (mở/đóng cổng, mua bánh mì) · L: đèn pin (ban đêm) · M: bản đồ · C: lớp · Sút bóng: chạm vào bóng</div>
+
+  <div id="guestbook" hidden>
+    <div class="card gb">
+      <small>Sổ lưu bút chung</small>
+      <h2>Lời nhắn gửi trường</h2>
+      <p class="gb-hint">Viết vài dòng gửi mái trường Hùng Vương. Mỗi lần gửi cách nhau khoảng 30 giây. Hiện sổ lưu trên máy của bạn.</p>
+      <ul id="gbList"></ul>
+      <form id="gbForm" class="gb-form" autocomplete="off">
+        <input id="gbInput" maxlength="160" placeholder="Viết lời nhắn… (tối đa 160 ký tự)">
+        <button type="submit" class="primary">Gửi</button>
+      </form>
+      <button id="gbClose" type="button">Đóng <kbd>Esc</kbd></button>
+    </div>
+  </div>
+
+  <div id="classPanel" hidden>
+    <div class="card cls">
+      <button id="clsClose" class="cls-x" type="button" aria-label="Đóng">✕</button>
+      <section id="clsSetup">
+        <small>Lớp học</small>
+        <h2>Tạo lớp hoặc vào lớp</h2>
+        <p class="gb-hint">Chọn <b>lớp</b> và <b>niên khóa</b> để vào phòng chat lớp.</p>
+        <form id="clsCreateForm" class="cls-row" autocomplete="off">
+          <label class="field"><span>Lớp</span><input id="clsName" maxlength="8" placeholder="VD: 12A12" list="pfClassList" required></label>
+          <label class="field"><span>Niên khóa</span><select id="clsYear" required></select></label>
+          <button type="submit" class="primary">Vào lớp</button>
+        </form>
+        <p id="clsOffline" class="cls-off">Chưa kết nối máy chủ nên chưa có bạn cùng lớp online. Tin nhắn chỉ lưu trên máy bạn.</p>
+      </section>
+      <section id="clsRoom" hidden>
+        <small>Lớp học</small>
+        <h2 id="clsTitle"></h2>
+        <p class="cls-members"><b>Đang online trong lớp:</b> <span id="clsMembers"></span></p>
+        <ul id="clsLog"></ul>
+        <form id="clsMsgForm" class="gb-form" autocomplete="off">
+          <input id="clsMsg" maxlength="300" placeholder="Nhắn cả lớp…">
+          <button type="submit" class="primary">Gửi</button>
+        </form>
+        <button id="clsLeave" type="button" class="cls-leave">Rời lớp</button>
+      </section>
+    </div>
+  </div>
+
+  <div id="friendPanel" hidden>
+    <div class="card cls">
+      <button id="frClose" class="cls-x" type="button" aria-label="Đóng">✕</button>
+      <small>Bạn bè</small>
+      <h2>Đổi tên bạn học và thầy cô</h2>
+      <p class="gb-hint">Gõ tên thật của bạn bè, thầy cô trong lớp. Tên hiện trên đầu nhân vật và trong lời thoại, lưu trên máy bạn.</p>
+      <ul id="frList"></ul>
+      <div class="fr-actions"><button id="frReset" type="button" class="ghost">Về mặc định</button><button id="frSave" type="button" class="primary">Lưu</button></div>
+    </div>
+  </div>
+
+  <div id="shopPanel" hidden>
+    <div class="card cls">
+      <button id="shClose" class="cls-x" type="button" aria-label="Đóng">✕</button>
+      <small>Quán vỉa hè ngoài cổng trường</small>
+      <h2>Bánh mì · Ăn vặt · Nước</h2>
+      <p class="gb-hint">Chạm vào món bạn muốn mua. Giá tính bằng nghìn đồng.</p>
+      <ul id="shopList"></ul>
+    </div>
+  </div>
+
+  <div id="dialog" hidden>
+    <div class="card">
+      <small id="dlgKicker"></small>
+      <h2 id="dlgTitle"></h2>
+      <p id="dlgText"></p>
+      <button id="dlgClose" type="button">Đóng <kbd>E</kbd></button>
+    </div>
+  </div>
+
+  <div id="galleryView" hidden>
+    <div class="card gal">
+      <button id="galClose" class="cls-x" type="button" aria-label="Đóng">✕</button>
+      <small>Ảnh thật trường</small>
+      <h2>Cổng trường THPT Hùng Vương</h2>
+      <p class="gb-hint">Thôn Minh Tân, xã Kiến Minh, thành phố Hải Phòng.</p>
+      <img src="cong-truong.png" alt="Cổng trường THPT Hùng Vương">
+      <button id="galClose2" type="button">Đóng <kbd>E</kbd></button>
+    </div>
+  </div>
+
+  <div id="leaderboard" hidden>
+    <div class="card lb">
+      <button id="lbClose" class="cls-x" type="button" aria-label="Đóng">✕</button>
+      <small>Thi đua kỷ niệm</small>
+      <h2>Bảng xếp hạng</h2>
+      <p class="gb-hint">Ai thu thập nhiều trang lưu bút nhất, nhanh nhất. Bảng này lưu trên máy của bạn.</p>
+      <ol id="lbList"></ol>
+      <button id="lbClose2" type="button">Đóng <kbd>Esc</kbd></button>
+    </div>
+  </div>
+
+  <div id="joy" aria-label="Joystick di chuyển" role="application"><div id="knob"></div></div>
+  <nav id="mobileBar" aria-label="Điều khiển điện thoại">
+    <button id="mbMap" type="button">Bản đồ</button>
+    <button id="mbBook" type="button">Sổ LB</button>
+    <button id="mbEmote" type="button">Cử chỉ</button>
+    <button id="mbClass" type="button">Lớp</button>
+  </nav>
+  <div id="touchBtns">
+    <button id="btnJump" type="button">Nhảy</button>
+    <button id="btnRun" type="button">Chạy</button>
+    <button id="btnUse" type="button">E</button>
+  </div>
+
+  <div id="intro">
+    <div class="panel">
+      <section id="stepWelcome">
+        <p class="eyebrow">Chào mừng về trường</p>
+        <h1>THPT Hùng Vương<span>Ký ức sân trường</span></h1>
+        <p class="credit">Trò chơi kỷ niệm dành cho học sinh, giáo viên và cựu học sinh (không phải trang chính thức của nhà trường)</p>
+        <p>Dạo quanh sân trường Trường THPT Hùng Vương, Sở Giáo dục và Đào tạo Hải Phòng, địa chỉ thôn Minh Tân, xã Kiến Minh, thành phố Hải Phòng.</p>
+        <p><b>Nhiệm vụ:</b> tìm <b>10</b> trang lưu bút / kỷ vật đang phát sáng, trò chuyện với bạn bè và thầy cô, đánh kẻng ra chơi và trống vào lớp.</p>
+        <p><b>Sân trường:</b> sút bóng ở sân bóng; nhấn <kbd>E</kbd> tại cổng trường để <b>xem ảnh thật</b>; ra <b>công tắc cạnh cổng</b> bấm <kbd>E</kbd> để <b>mở / đóng cổng</b>, rồi ra vỉa hè mua <b>bánh mì, đồ ăn vặt, nước</b>; viết lời nhắn vào <b>sổ lưu bút chung</b>; nút <b>BXH</b> xem ai sưu tập nhanh nhất.</p>
+        <ul class="keys">
+          <li><kbd>W A S D</kbd> hoặc mũi tên để di chuyển, <kbd>Shift</kbd> chạy</li>
+          <li><kbd>Space</kbd> nhảy; <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> vẫy tay, vỗ tay, nhảy múa; sút bóng vào gôn để ghi bàn</li>
+          <li>Kéo chuột để xoay camera, lăn chuột để zoom</li>
+          <li><kbd>E</kbd> tương tác, <kbd>M</kbd> bật/tắt bản đồ, <kbd>L</kbd> đèn pin (ban đêm), <kbd>C</kbd> lớp học</li>
+          <li>Trên điện thoại: <b>joystick</b> góc trái dưới để đi, kéo ngón tay trên màn hình để xoay camera, hai ngón để zoom; nút <b>Chạy</b> và <b>E</b> góc phải; thanh <b>Bản đồ / Sổ LB / Lớp</b> ở dưới</li>
+        </ul>
+        <div id="resumeBlock" class="resume-block" hidden>
+          <p id="resumeHello" class="resume-hello"></p>
+          <button id="resumeBtn" class="primary" type="button">Vào trường</button>
+          <button id="newCharBtn" type="button" class="ghost resume-other">Đổi / tạo nhân vật khác</button>
+        </div>
+        <button id="nextBtn" class="primary" type="button">Tiếp tục</button>
+      </section>
+
+      <section id="stepProfile" hidden>
+        <p class="eyebrow" id="pfEyebrow">Bước 2/2</p>
+        <h2 class="pf-title">Nhân vật của bạn</h2>
+        <form id="profileForm" class="pf" autocomplete="off">
+          <div class="pf-preview"><canvas id="preview" width="200" height="280"></canvas></div>
+          <div class="pf-fields">
+            <div class="seg" aria-label="Vai trò">
+              <label><input type="radio" name="pf-role" value="student" checked><span>Học sinh</span></label>
+              <label><input type="radio" name="pf-role" value="teacher"><span>Giáo viên</span></label>
+            </div>
+            <div class="seg" aria-label="Giới tính">
+              <label><input type="radio" name="pf-gender" value="male" checked><span>Nam</span></label>
+              <label><input type="radio" name="pf-gender" value="female"><span>Nữ</span></label>
+            </div>
+            <div class="seg" aria-label="Đồng phục">
+              <label><input type="radio" name="pf-season" value="summer" checked><span>Mùa hè</span></label>
+              <label><input type="radio" name="pf-season" value="winter"><span>Mùa đông</span></label>
+            </div>
+            <p id="pfUniformHint" class="pf-summary">Đồng phục mùa hè: áo trắng, quần xanh.</p>
+            <label class="field"><span id="lblName">Họ và tên</span>
+              <input id="pfName" maxlength="25" placeholder="VD: Nguyễn Văn An" required></label>
+            <div class="field-row">
+              <label class="field" id="rowClass"><span>Lớp</span>
+                <input id="pfClass" maxlength="8" list="pfClassList" placeholder="VD: 12A12"></label>
+              <label class="field" id="rowSubject" hidden><span>Bộ môn</span><select id="pfSubject"></select></label>
+              <label class="field"><span id="lblYear">Niên khóa</span><select id="pfYear"></select></label>
+            </div>
+            <datalist id="pfClassList"></datalist>
+            <label class="field"><span>Lời nhắn gửi trường <small id="pfNoteCount">0/64</small></span>
+              <input id="pfNote" maxlength="64" placeholder="Không bắt buộc"></label>
+            <p id="pfSummary" class="pf-summary"></p>
+            <div class="pf-actions">
+              <button id="backBtn" type="button" class="ghost">Quay lại</button>
+              <button id="startBtn" type="submit" class="primary" disabled>Vào trường</button>
+            </div>
+            <p class="note">Thông tin nhân vật được lưu trên máy bạn — lần sau vào lại không cần nhập lại. Lời nhắn (nếu có) sẽ đăng lên <b>sổ lưu bút chung</b>.</p>
+          </div>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
